@@ -288,6 +288,45 @@ class TestProductRoutes(TestCase):
         )
         self.assertEqual(response.get_json(), [])
 
+    def test_get_product_list_by_name(self):
+        """It should List Products by name"""
+        # Create products with matching and nonmatching names
+        ProductFactory(name="Hat").create()
+        ProductFactory(name="Hat").create()
+        ProductFactory(name="Shirt").create()
+
+        # Retrieve products by name
+        response = self.client.get(
+            BASE_URL,
+            query_string={"name": "Hat"}
+        )
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
+        # Verify the filtered results
+        data = response.get_json()
+        self.assertEqual(len(data), 2)
+
+        for product in data:
+            self.assertEqual(product["name"], "Hat")
+
+    def test_get_product_list_by_name_not_found(self):
+        """It should Return no Products for an unknown name"""
+        ProductFactory(name="Hat").create()
+
+        response = self.client.get(
+            BASE_URL,
+            query_string={"name": "Nonexistent"}
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+        self.assertEqual(response.get_json(), [])
+
     ######################################################################
     # Utility functions
     ######################################################################
