@@ -188,6 +188,47 @@ class TestProductRoutes(TestCase):
         response = self.client.get(f"{BASE_URL}/0")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_update_product(self):
+        """It should Update an existing Product"""
+        test_product = self._create_products(1)[0]
+
+        # Update the product description
+        new_product = test_product.serialize()
+        new_product["description"] = "Updated product description"
+
+        # Send a PUT request
+        response = self.client.put(
+            f"{BASE_URL}/{test_product.id}",
+            json=new_product
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        # Verify the updated product
+        data = response.get_json()
+        self.assertEqual(data["id"], test_product.id)
+        self.assertEqual(data["name"], test_product.name)
+        self.assertEqual(data["description"], "Updated product description")
+        self.assertEqual(Decimal(data["price"]), test_product.price)
+        self.assertEqual(data["available"], test_product.available)
+        self.assertEqual(data["category"], test_product.category.name)
+
+        # Verify that the changes were saved
+        response = self.client.get(f"{BASE_URL}/{test_product.id}")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        data = response.get_json()
+        self.assertEqual(data["description"], "Updated product description")
+
+    def test_update_product_not_found(self):
+        """It should not Update a Product that does not exist"""
+        test_product = ProductFactory()
+
+        response = self.client.put(
+            f"{BASE_URL}/0",
+            json=test_product.serialize()
+        )
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
     ######################################################################
     # Utility functions
     ######################################################################
