@@ -109,6 +109,7 @@ def list_products():
 
     name = request.args.get("name")
     category = request.args.get("category")
+    available = request.args.get("available")
 
     if name:
         products = Product.find_by_name(name)
@@ -119,6 +120,14 @@ def list_products():
                 f"Invalid category: {category}"
             )
         products = Product.find_by_category(Category[category])
+    elif available is not None:
+        if available.lower() not in ("true", "false"):
+            abort(
+                status.HTTP_400_BAD_REQUEST,
+                f"Invalid availability: {available}"
+            )
+        available = available.lower() == "true"
+        products = Product.find_by_availability(available)
     else:
         products = Product.all()
 

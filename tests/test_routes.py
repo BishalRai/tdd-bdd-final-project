@@ -363,6 +363,64 @@ class TestProductRoutes(TestCase):
             status.HTTP_400_BAD_REQUEST
         )
 
+    def test_get_product_list_by_availability(self):
+        """It should List Products by availability"""
+        # Create available and unavailable products
+        ProductFactory(available=True).create()
+        ProductFactory(available=True).create()
+        ProductFactory(available=False).create()
+
+        # Retrieve available products
+        response = self.client.get(
+            BASE_URL,
+            query_string={"available": "true"}
+        )
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
+        # Verify the filtered results
+        data = response.get_json()
+        self.assertEqual(len(data), 2)
+
+        for product in data:
+            self.assertTrue(product["available"])
+
+    def test_get_product_list_by_unavailability(self):
+        """It should List unavailable Products"""
+        ProductFactory(available=True).create()
+        ProductFactory(available=False).create()
+        ProductFactory(available=False).create()
+
+        response = self.client.get(
+            BASE_URL,
+            query_string={"available": "false"}
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
+        data = response.get_json()
+        self.assertEqual(len(data), 2)
+
+        for product in data:
+            self.assertFalse(product["available"])
+
+    def test_get_product_list_by_invalid_availability(self):
+        """It should Reject an invalid availability value"""
+        response = self.client.get(
+            BASE_URL,
+            query_string={"available": "invalid"}
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+
     ######################################################################
     # Utility functions
     ######################################################################
