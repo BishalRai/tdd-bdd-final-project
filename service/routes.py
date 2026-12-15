@@ -20,7 +20,7 @@ Product Store Service with UI
 """
 from flask import jsonify, request, abort
 from flask import url_for  # noqa: F401 pylint: disable=unused-import
-from service.models import Product
+from service.models import Product, Category
 from service.common import status  # HTTP Status Codes
 from . import app
 
@@ -108,9 +108,17 @@ def list_products():
     app.logger.info("Request to list Products")
 
     name = request.args.get("name")
+    category = request.args.get("category")
 
     if name:
         products = Product.find_by_name(name)
+    elif category:
+        if category not in Category.__members__:
+            abort(
+                status.HTTP_400_BAD_REQUEST,
+                f"Invalid category: {category}"
+            )
+        products = Product.find_by_category(Category[category])
     else:
         products = Product.all()
 

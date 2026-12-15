@@ -30,7 +30,7 @@ from decimal import Decimal
 from unittest import TestCase
 from service import app
 from service.common import status
-from service.models import db, init_db, Product
+from service.models import db, init_db, Product, Category
 from tests.factories import ProductFactory
 
 # Disable all but critical errors during normal test run
@@ -326,6 +326,42 @@ class TestProductRoutes(TestCase):
             status.HTTP_200_OK
         )
         self.assertEqual(response.get_json(), [])
+
+    def test_get_product_list_by_category(self):
+        """It should List Products by category"""
+        # Create products with different categories
+        ProductFactory(category=Category.FOOD).create()
+        ProductFactory(category=Category.FOOD).create()
+        ProductFactory(category=Category.TOOLS).create()
+
+        # Retrieve products by category
+        response = self.client.get(
+            BASE_URL,
+            query_string={"category": "FOOD"}
+        )
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
+        # Verify the filtered results
+        data = response.get_json()
+        self.assertEqual(len(data), 2)
+
+        for product in data:
+            self.assertEqual(product["category"], "FOOD")
+
+    def test_get_product_list_by_invalid_category(self):
+        """It should Reject an invalid product category"""
+        response = self.client.get(
+            BASE_URL,
+            query_string={"category": "INVALID"}
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
 
     ######################################################################
     # Utility functions
