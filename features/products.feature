@@ -82,7 +82,7 @@ Scenario: Delete a Product
     Then I should see the message "Success"
     And I should see "Hat" in the "Name" field
     When I press the "Delete" button
-    Then I should see the message "Success"
+    Then I should see the message "Product has been Deleted!"
     When I press the "Clear" button
     And I press the "Search" button
     Then I should see the message "Success"
