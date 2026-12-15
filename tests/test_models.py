@@ -27,7 +27,7 @@ import os
 import logging
 import unittest
 from decimal import Decimal
-from service.models import Product, Category, db
+from service.models import Product, Category, DataValidationError, db
 from service import app
 from tests.factories import ProductFactory
 
@@ -104,3 +104,200 @@ class TestProductModel(unittest.TestCase):
     #
     # ADD YOUR TEST CASES HERE
     #
+
+    def test_read_a_product(self):
+        """It should Read a product"""
+        product = ProductFactory()
+        logging.debug("Product: %s", product)
+        product.id = None
+        product.create()
+        self.assertIsNotNone(product.id)
+
+        # Fetch the product from the database
+        found_product = Product.find(product.id)
+        self.assertIsNotNone(found_product)
+
+        # Verify the product properties
+        self.assertEqual(found_product.id, product.id)
+        self.assertEqual(found_product.name, product.name)
+        self.assertEqual(found_product.description, product.description)
+        self.assertEqual(Decimal(found_product.price), product.price)
+        self.assertEqual(found_product.available, product.available)
+        self.assertEqual(found_product.category, product.category)
+
+    def test_update_a_product(self):
+        """It should Update a product"""
+        product = ProductFactory()
+        logging.debug("Product: %s", product)
+        product.id = None
+        product.create()
+        logging.debug("Created Product: %s", product)
+
+        # Save the original ID
+        product_id = product.id
+        self.assertIsNotNone(product_id)
+
+        # Update the product description
+        product.description = "Updated product description"
+        product.update()
+
+        # Verify the updated product
+        self.assertEqual(product.id, product_id)
+        self.assertEqual(product.description, "Updated product description")
+
+        # Fetch all products from the database
+        products = Product.all()
+        self.assertEqual(len(products), 1)
+
+        # Verify the saved product
+        self.assertEqual(products[0].id, product_id)
+        self.assertEqual(products[0].description, "Updated product description")
+
+    def test_delete_a_product(self):
+        """It should Delete a product"""
+        product = ProductFactory()
+        product.id = None
+        product.create()
+
+        # Verify that the product exists
+        self.assertEqual(len(Product.all()), 1)
+        product_id = product.id
+
+        # Delete the product
+        product.delete()
+
+        # Verify that the product has been deleted
+        self.assertEqual(len(Product.all()), 0)
+        self.assertIsNone(Product.find(product_id))
+
+    def test_list_all_products(self):
+        """It should List all products"""
+        products = Product.all()
+        self.assertEqual(len(products), 0)
+
+        # Create five products
+        for _ in range(5):
+            product = ProductFactory()
+            product.create()
+
+        # Fetch all products from the database
+        products = Product.all()
+        self.assertEqual(len(products), 5)
+
+    def test_find_by_name(self):
+        """It should Find a product by name"""
+        products = ProductFactory.create_batch(5)
+
+        # Save all products to the database
+        for product in products:
+            product.create()
+
+        # Get the name of the first product
+        name = products[0].name
+
+        # Count products with the same name
+        count = len([product for product in products if product.name == name])
+
+        # Find products by name
+        found_products = Product.find_by_name(name)
+
+        # Verify the number of matching products
+        self.assertEqual(found_products.count(), count)
+
+        # Verify that every product has the expected name
+        for product in found_products:
+            self.assertEqual(product.name, name)
+
+    def test_find_by_availability(self):
+        """It should Find a product by availability"""
+        products = ProductFactory.create_batch(10)
+
+        # Save all products to the database
+        for product in products:
+            product.create()
+
+        # Get the availability of the first product
+        available = products[0].available
+
+        # Count products with the same availability
+        count = len(
+            [product for product in products if product.available == available]
+        )
+
+        # Find products by availability
+        found_products = Product.find_by_availability(available)
+
+        # Verify the number of matching products
+        self.assertEqual(found_products.count(), count)
+
+        # Verify the availability of each matching product
+        for product in found_products:
+            self.assertEqual(product.available, available)
+
+    def test_find_by_category(self):
+        """It should Find a product by category"""
+        products = ProductFactory.create_batch(10)
+
+        # Save all products to the database
+        for product in products:
+            product.create()
+
+        # Get the category of the first product
+        category = products[0].category
+
+        # Count products with the same category
+        count = len(
+            [product for product in products if product.category == category]
+        )
+
+        # Find products by category
+        found_products = Product.find_by_category(category)
+
+        # Verify the number of matching products
+        self.assertEqual(found_products.count(), count)
+
+        # Verify the category of each matching product
+        for product in found_products:
+            self.assertEqual(product.category, category)
+
+    def test_update_without_id(self):
+        """It should not Update a product without an ID"""
+        product = ProductFactory()
+        product.id = None
+        with self.assertRaises(DataValidationError):
+            product.update()
+
+    def test_deserialize_invalid_availability(self):
+        """It should not Deserialize an invalid availability"""
+        product = ProductFactory()
+        data = product.serialize()
+        data["available"] = "invalid"
+        with self.assertRaises(DataValidationError):
+            Product().deserialize(data)
+
+    def test_deserialize_invalid_category(self):
+        """It should not Deserialize an invalid category"""
+        product = ProductFactory()
+        data = product.serialize()
+        data["category"] = "INVALID"
+        with self.assertRaises(DataValidationError):
+            Product().deserialize(data)
+
+    def test_deserialize_invalid_data(self):
+        """It should not Deserialize invalid data"""
+        with self.assertRaises(DataValidationError):
+            Product().deserialize(None)
+
+    def test_find_by_price(self):
+        """It should Find products by price"""
+        product = ProductFactory(price=Decimal("25.50"))
+        product.create()
+
+        products = Product.find_by_price(Decimal("25.50"))
+        self.assertEqual(products.count(), 1)
+
+        products = Product.find_by_price("25.50")
+        self.assertEqual(products.count(), 1)
+
+        for found_product in products:
+            self.assertEqual(found_product.price, Decimal("25.50"))
