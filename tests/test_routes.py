@@ -262,6 +262,32 @@ class TestProductRoutes(TestCase):
         )
         self.assertEqual(response.data, b"")
 
+    def test_get_product_list(self):
+        """It should List all Products"""
+        self._create_products(5)
+
+        # Retrieve all products
+        response = self.client.get(BASE_URL)
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
+        # Verify the returned products
+        data = response.get_json()
+        self.assertIsInstance(data, list)
+        self.assertEqual(len(data), 5)
+
+    def test_get_empty_product_list(self):
+        """It should Return an empty list when no products exist"""
+        response = self.client.get(BASE_URL)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+        self.assertEqual(response.get_json(), [])
+
     ######################################################################
     # Utility functions
     ######################################################################

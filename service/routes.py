@@ -102,6 +102,17 @@ def create_products():
 # PLACE YOUR CODE TO LIST ALL PRODUCTS HERE
 #
 
+@app.route("/products", methods=["GET"])
+def list_products():
+    """Retrieve a list of Products"""
+    app.logger.info("Request to list Products")
+
+    products = Product.all()
+    results = [product.serialize() for product in products]
+
+    return jsonify(results), status.HTTP_200_OK
+
+
 ######################################################################
 # R E A D   A   P R O D U C T
 ######################################################################
@@ -109,6 +120,7 @@ def create_products():
 #
 # PLACE YOUR CODE HERE TO READ A PRODUCT
 #
+
 @app.route("/products/<int:product_id>", methods=["GET"])
 def get_products(product_id):
     """Retrieve a single Product"""
